@@ -1,7 +1,7 @@
 """Cut a small fixture cache (well under 1 MB) out of a full fetch cache.
 
 usage: python3 -I scripts/make_fixtures.py --src <full cache> --dst tests/fixtures/cache
-The CVE list is the vulhub EXPECT table, the 9 prototype regressions and tests/fixtures/ids.txt.
+The CVE list is the vulhub EXPECT table, the 9 prototype regressions, the product expectations and tests/fixtures/ids.txt.
 Output is deterministic (fixed gzip and zip timestamps). Run `redmesh-vulndb fetch --manifest-only` is done here too.
 """
 import argparse
@@ -19,7 +19,7 @@ from redmesh_vulndb import fetch, nvd  # noqa: E402
 
 def wanted_ids():
   ids = set()
-  for name in ("vulhub_expect.json", "prototype_regressions.json"):
+  for name in ("vulhub_expect.json", "prototype_regressions.json", "product_expect.json"):
     ids |= {r["cve_id"] for r in json.loads((ROOT / "tests/golden" / name).read_text())["rows"]}
   for line in (ROOT / "tests/fixtures/ids.txt").read_text().splitlines():
     line = line.split("#")[0].strip()

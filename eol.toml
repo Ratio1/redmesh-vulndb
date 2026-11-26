@@ -2,6 +2,7 @@
 # It feeds `eol_unassessed` and the "unsupported version" finding. A product without an entry has
 # no end-of-life assessment. These seed values (2026-11-14) come from the vendor lifecycle pages as
 # the author recalled them, were not re-fetched, and need review before the first release.
+# An entry with a `Fetched <date>` comment was read from its source on that date (RM-282).
 
 [apache]
 oldest_supported = "2.4"
@@ -10,6 +11,17 @@ source = "https://httpd.apache.org/security/vulnerabilities_24.html"
 [bind]
 oldest_supported = "9.18"
 source = "https://kb.isc.org/docs/aa-00896"
+
+[cpanel]
+# Fetched 2026-11-26: 110 (LTS) has an end of life of about December 2026, 134 (LTS) June 2027. In the lookup form
+# (versions.norm_cpanel): a banner 11.110.0.5 must be compared as 110.0.5.
+oldest_supported = "110"
+source = "https://docs.cpanel.net/knowledge-base/cpanel-product/product-versions-and-the-release-process/"
+
+[dovecot]
+# Fetched 2026-11-26: the download page lists 2.3 under "End of Life"; 2.4 is current.
+oldest_supported = "2.4"
+source = "https://www.dovecot.org/download/"
 
 [mariadb]
 oldest_supported = "10.11"
@@ -23,6 +35,16 @@ source = "https://www.mongodb.com/legal/support-policy/lifecycles"
 oldest_supported = "8.4"
 source = "https://www.mysql.com/support/eol-notice.html"
 
+[october]
+# Fetched 2026-11-26: 4.x supported, 3.x security fixes only, 2.x and 1.x end of life.
+oldest_supported = "3.0"
+source = "https://github.com/octobercms/october/security/policy"
+
+[odoo]
+# Fetched 2026-11-26: standard support of 17.0 ended September 2026; 18.0 runs to September 2027 (planned).
+oldest_supported = "18.0"
+source = "https://www.odoo.com/documentation/18.0/administration/standard_extended_support.html"
+
 [openssl]
 oldest_supported = "3.5"
 source = "https://openssl-library.org/policies/releasestrat/"
@@ -34,6 +56,11 @@ source = "https://www.postgresql.org/support/versioning/"
 [redis]
 oldest_supported = "7.2"
 source = "https://redis.io/docs/latest/operate/rs/references/compatibility/"
+
+[roundcube]
+# Fetched 2026-11-26: 1.7 is the stable version, 1.6 the LTS version (security fixes only).
+oldest_supported = "1.6"
+source = "https://roundcube.net/download/"
 
 [tomcat]
 oldest_supported = "9.0"

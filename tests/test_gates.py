@@ -26,6 +26,37 @@ def test_t1_excludes_the_node_only_backport_negative():
   assert len(expect["rows"]) == 34
 
 
+def _copy(built, tmp_path, *sql):
+  bad = tmp_path / f"bad{len(list(tmp_path.iterdir()))}.sqlite"
+  sqlite3.connect(built[0]).execute("VACUUM INTO ?", (str(bad),))
+  con = sqlite3.connect(bad)
+  for s in sql:
+    con.execute(*s)
+  con.commit()
+  con.close()
+  return diff.connect(bad)
+
+
+def test_t1_product_expectations(db):
+  expect = json.loads((ROOT / "tests/golden/product_expect.json").read_text())
+  pos = [r for r in expect["rows"] if r["fires"]]
+  assert expect["baseline"] == len(pos) and len(expect["rows"]) > len(pos)
+  d = diff.gate_t1(db, ROOT / "tests/golden")["detail"]
+  assert d["products"] == f"{len(pos)}/{len(pos)}" and d["must_not_fired"] == []
+
+
+def test_t1_fails_on_a_lost_product_row_and_on_a_fixed_version_that_fires(built, tmp_path):
+  rows = json.loads((ROOT / "tests/golden/product_expect.json").read_text())["rows"]
+  hit = next(r for r in rows if r["fires"])
+  res = diff.gate_t1(_copy(built, tmp_path, ("DELETE FROM affected WHERE product=? AND cve_id=?", (hit["product"], hit["cve_id"]))),
+                     ROOT / "tests/golden")
+  assert res["ok"] is False and [hit["product"], hit["version"], hit["cve_id"]] in res["detail"]["misses"]
+  nope = next(r for r in rows if not r["fires"])
+  res = diff.gate_t1(_copy(built, tmp_path, ("INSERT INTO affected VALUES(?,'<99999',?,'cna','tentative','cna_range',0,0)",
+                                             (nope["product"], nope["cve_id"]))), ROOT / "tests/golden")
+  assert res["ok"] is False and res["detail"]["must_not_fired"] == [[nope["product"], nope["version"], nope["cve_id"]]]
+
+
 def test_t1_fails_when_a_regression_row_is_missing(built, tmp_path):
   bad = tmp_path / "bad.sqlite"
   src = sqlite3.connect(built[0])

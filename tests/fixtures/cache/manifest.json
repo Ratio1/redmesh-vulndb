@@ -1,18 +1,18 @@
 {
  "inputs": {
   "cvelist/cves.zip": {
-   "bytes": 112820,
-   "sha256": "8e5d4978737f906e6f3f3f57c2b4cfaea68b6dd2be8edd11caa07f1982768789",
+   "bytes": 143709,
+   "sha256": "172732c8408648e5d16df9bb922528e3f5aa60c6f11c447e6607b4a3ed689cc9",
    "url": ""
   },
   "epss/epss_scores-current.csv.gz": {
-   "bytes": 567,
-   "sha256": "7e6287347d1b14bc87ac91165e34bd7c2f8b86d00537551e930c6b6d83394b0a",
+   "bytes": 723,
+   "sha256": "0b776d009f43b7ee1f21f3d559ceb409e2de747e0f84611293e10b29ebfcecc4",
    "url": ""
   },
   "kev/kev.json": {
-   "bytes": 17062,
-   "sha256": "2e25f6f5e2332fac856cad9ec5b49b26457c64ca95b1fbc6b6be3fdbba2916ae",
+   "bytes": 19786,
+   "sha256": "a49171d01ceeda3fd03c2bcc68c5101766c526fec6df4e165b4581ee5c1d279c",
    "url": ""
   },
   "nvd/nvdcve-2.0-2002.json.gz": {
@@ -56,23 +56,23 @@
    "url": ""
   },
   "nvd/nvdcve-2.0-2019.json.gz": {
-   "bytes": 2765,
-   "sha256": "dfc9770f859d3bc357bbd59cb918963cc9cbeab68567c9dcbbf1c3f53e98752e",
+   "bytes": 3719,
+   "sha256": "638ae87357d65888d1934463f46a0fa19d070780649e9bb39fe9e824ea242170",
    "url": ""
   },
   "nvd/nvdcve-2.0-2020.json.gz": {
-   "bytes": 10355,
-   "sha256": "93c0afea8152d0ccab4208aa4176873c9ba95cc4d1b62b3e0cb6739232e0ead6",
+   "bytes": 11479,
+   "sha256": "8a6c639c25854c90fb494260e3bca6e170c69c95b73a470bd1025853ff879ea2",
    "url": ""
   },
   "nvd/nvdcve-2.0-2021.json.gz": {
-   "bytes": 4520,
-   "sha256": "8c92abeb55e89756f39e81c1f732a58ec9266c1271a92795b283d227a0c02019",
+   "bytes": 5317,
+   "sha256": "936015e06e7e38e7650a5b06f81b66daccf5c4ab8d572e2526badcdc26d7e7a5",
    "url": ""
   },
   "nvd/nvdcve-2.0-2022.json.gz": {
-   "bytes": 8932,
-   "sha256": "1788eb870f352688b1c7ef74dde00b6f89d568dbdefc327a36f608a7e0cce981",
+   "bytes": 9934,
+   "sha256": "352e99610c2760b15ac5b71d2c0400662cc248afa72c8267fb43da4931786838",
    "url": ""
   },
   "nvd/nvdcve-2.0-2023.json.gz": {
@@ -81,18 +81,18 @@
    "url": ""
   },
   "nvd/nvdcve-2.0-2024.json.gz": {
-   "bytes": 9281,
-   "sha256": "05f58b378acf6d0180264f07ad7a69408536c03ea0a4de0939fb096e1cb982c8",
+   "bytes": 12878,
+   "sha256": "ff40097eac4ac79909e15995551eb13cedfd73249f2a7487cf78689cf0d336a3",
    "url": ""
   },
   "nvd/nvdcve-2.0-2025.json.gz": {
-   "bytes": 7324,
-   "sha256": "2936d6dcff952155cfaac60a6c367dcd1116e2f7747b46b01859a8f5bc700596",
+   "bytes": 8654,
+   "sha256": "fc1ccbe5a960eacf09c6c70434de0a50a2f5969420141c38e1554ca51722b739",
    "url": ""
   },
   "nvd/nvdcve-2.0-2026.json.gz": {
-   "bytes": 1764,
-   "sha256": "a1642de0500a4de070f5ffc56fe1192381681745a2cf6f2df08d654b1ec840fc",
+   "bytes": 9110,
+   "sha256": "257139f21a51c8498ea9a0b92af827470430bf4290b979ed5b7d3af59fe5a8a7",
    "url": ""
   },
   "nvd/nvdcve-2.0-modified.json.gz": {
@@ -101,8 +101,8 @@
    "url": ""
   },
   "overrides/nvd-data-overrides-7c9258bb6d2ebb371a3b55b20a608f64c0e73753.zip": {
-   "bytes": 6953,
-   "sha256": "6fcc41bb7fdca6d372dfbf8988b5ea14a8695d8fb6bb25e18f68f0fbd014a780",
+   "bytes": 17150,
+   "sha256": "b76884d601a65a34036ae426593ca1ceb3d499c1986d5fcd2e9d2f0d3b47f102",
    "url": ""
   }
  },

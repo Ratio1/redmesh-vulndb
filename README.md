@@ -43,8 +43,9 @@ the checkout of the package, else the working directory.
 - `eol.toml`: oldest supported branch per product (hand-kept, reviewed by pull request).
 - `allowlist/lost.tsv`: CVEs allowed to disappear between builds, each with a reason.
 - `allowlist/delta.tsv`: products exempt from the per-product row-delta gate for a run with a known large change (`product<TAB>reason`).
-- `tests/golden/`: matcher cases, vulhub recall table, the 9 prototype regressions. `tests/fixtures/cache/`: the fixture
-  feeds (about 230 KB, made by `scripts/make_fixtures.py`).
+- `tests/golden/`: matcher cases, vulhub recall table, the 9 prototype regressions, the product expectations (`product_expect.json`:
+  per product key one affected version that must fire and one fixed version that must not). `tests/fixtures/cache/`: the fixture
+  feeds (about 300 KB, made by `scripts/make_fixtures.py`).
 - The schema is in `docs/resources/redmesh/contracts/vulndb.md` of the RedMesh hub (section Schema).
 
 ## Rules in short
@@ -64,7 +65,7 @@ the checkout of the package, else the working directory.
   another band), `cvss_v4_invalid`; the build fails when invalid rows exceed 5 and 1% of v4 rows. The score is that of the vector as given
   (base, or BT/BE/BTE if the vector carries threat or environmental metrics); the build adds no Threat metric (RM-268 D59). Tests: the
   FIRST macro-vector table exact, plus a regression check against the library's reference vectors (not FIRST-generated).
-- Gates (all offline): `PRAGMA integrity_check`, schema check, T1 vulhub recall and the 9 prototype regressions, T2 no row fires
+- Gates (all offline): `PRAGMA integrity_check`, schema check, T1 vulhub recall, the 9 prototype regressions and the product expectations, T2 no row fires
   at its first-fixed bound, T3 a version above the maximum bound gives 0 findings, T4 the matcher cases, lost-CVE diff.
 
 ## Distro fixes (`distro_fix`, schema 1.0.1)

@@ -1,7 +1,7 @@
 """Build diff, lost-CVE check against an allow-list, and the offline gates T1-T4.
 
-Gates run on a built database. T1 vulhub recall, T2 first-fixed bounds do not fire, T3 a version above
-the maximum bound gives 0 findings, T4 the matcher cases. The reader-latency gate belongs to RM-169 Phase 2.
+Gates run on a built database. T1 vulhub recall and the product expectations, T2 first-fixed bounds do not
+fire, T3 a version above the maximum bound gives 0 findings, T4 the matcher cases. The reader-latency gate belongs to RM-169 Phase 2.
 """
 import json
 import re
@@ -11,7 +11,7 @@ from collections import Counter
 from pathlib import Path
 
 from .build import DDL, MODEL, band
-from .versions import _matches_constraint, _parse_version
+from .versions import _matches_constraint, _parse_version, norm_cpanel
 
 def expected_columns():
   """{table: [columns]} from the one schema definition, build.DDL."""
@@ -103,6 +103,7 @@ def overlay_pairs(root):
 
 
 def _fires(db, product, version, cve):
+  version = norm_cpanel(version, product)  # the lookup form of the banner, the form the rows are built in
   return any(_matches_constraint(version, c, product) for (c,) in db.execute(
     'SELECT "constraint" FROM affected WHERE product=? AND cve_id=?', (product, cve)))
 
@@ -128,7 +129,9 @@ def gate_schema(db):
 
 
 def gate_t1(db, golden):
-  """Vulhub recall from the vendored EXPECT list, and the 9 prototype regressions fixed through the overlay."""
+  """Vulhub recall from the vendored EXPECT list, the 9 prototype regressions fixed through the overlay, and the
+  product expectations (`product_expect.json`): its `fires` rows count against its baseline, and no `fires: false`
+  row (a fixed version) may fire."""
   expect = json.loads((Path(golden) / "vulhub_expect.json").read_text())
   dead = set(expect["dead_keys"])
   rows = [r for r in expect["rows"] if not r["node_only"]]
@@ -139,11 +142,17 @@ def gate_t1(db, golden):
   fixed = {r["cve_id"] + "@" + r["product"]: _fires(db, r["product"], r["version"], r["cve_id"]) and
            db.execute("SELECT 1 FROM affected WHERE product=? AND cve_id=? AND source='curated'",
                       (r["product"], r["cve_id"])).fetchone() is not None for r in regress}
-  misses = [list(k) for k, v in hits.items() if not v]
-  ok = n_all >= expect["baseline_all"] and n_live >= expect["baseline_live"] and all(fixed.values())
+  prod = json.loads((Path(golden) / "product_expect.json").read_text())
+  fires = {(r["product"], r["version"], r["cve_id"]): _fires(db, r["product"], r["version"], r["cve_id"]) for r in prod["rows"] if r["fires"]}
+  must_not = [[r["product"], r["version"], r["cve_id"]] for r in prod["rows"] if not r["fires"] and _fires(db, r["product"], r["version"], r["cve_id"])]
+  misses = [list(k) for k, v in (hits | fires).items() if not v]
+  ok = (n_all >= expect["baseline_all"] and n_live >= expect["baseline_live"] and all(fixed.values())
+        and sum(fires.values()) >= prod["baseline"] and not must_not)
   return {"ok": ok, "detail": {"all": f"{n_all}/{len(hits)}", "live": f"{n_live}/{sum(k[0] not in dead for k in hits)}",
                                 "baseline": [expect["baseline_all"], expect["baseline_live"]], "misses": misses,
-                                "regressions_fixed": f"{sum(fixed.values())}/{len(fixed)}"}}
+                                "regressions_fixed": f"{sum(fixed.values())}/{len(fixed)}",
+                                "products": f"{sum(fires.values())}/{len(fires)}", "products_baseline": prod["baseline"],
+                                "must_not_fired": must_not}}
 
 
 def gate_t2(db):
@@ -195,7 +204,7 @@ def gate_distro(db, golden_facts, releases):
 
 def gate_t4(golden):
   cases = json.loads((Path(golden) / "matcher_cases.json").read_text())["cases"]
-  bad = [c for c in cases if _matches_constraint(c["version"], c["constraint"], c["product"]) != c["expected"]]
+  bad = [c for c in cases if _matches_constraint(norm_cpanel(c["version"], c["product"]), c["constraint"], c["product"]) != c["expected"]]
   return {"ok": not bad, "detail": {"cases": len(cases), "failed": bad}}
 
 

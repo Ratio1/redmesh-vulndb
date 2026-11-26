@@ -4,7 +4,7 @@ Copied verbatim from edge-node ``extensions/business/cybersec/red_mesh/cve_db.py
 (``_matches_constraint``, ``_parse_version``, ``_compare_versions``, ``_check_single`` and the
 tables they use) at commit 6bd9d71. A matcher fix in edge-node bumps both copies in one
 cross-repo change; ``tests/test_matcher_parity.py`` compares them when EDGE_NODE_PATH is set.
-Only the header and ``validate_constraint`` below are builder code.
+Only the header, ``validate_constraint`` and ``norm_cpanel`` below are builder code.
 """
 import re
 
@@ -138,3 +138,25 @@ def validate_constraint(constraint: str, product: str = "") -> bool:
     elif m.group(1) in ("<", "<="):
       highs.append((key, m.group(1) == "<"))
   return not any((c := _compare_versions(lo, hi)) > 0 or (c == 0 and (lx or hx)) for lo, lx in lows for hi, hx in highs)
+
+
+_CPANEL_PARENT = re.compile(r"11\.(\d+)((?:\.\d+)*)$")
+
+
+def norm_cpanel(version: str, product: str = "") -> str:
+  """The one lookup form of a cPanel & WHM version, for row bounds (``nvd.norm_ver``) and banners alike.
+
+  A version is ``parent.major.minor.build`` or ``major.minor.build``; the parent value ``11`` was deprecated
+  in 11.52 (https://docs.cpanel.net/knowledge-base/cpanel-product/product-versions-and-the-release-process/,
+  fetched 2026-11-26), so ``11.110.0.143`` and ``110.0.143`` are one release. ``11.N`` with N >= 52 drops the
+  parent; older ``11.N`` stays, and sorts below every major from 52 on. Like ``_parse_version`` it reads the first
+  number run of the string, so a banner such as ``cPanel 11.110.0.5`` is normalised too. Other products pass unchanged.
+  Builder code, not in edge-node yet: the cPanel lookup there needs the same function (RM-282).
+  """
+  if product != "cpanel" or not isinstance(version, str):
+    return version
+  run = re.search(r"\d+(?:\.\d+)*", version[:128])
+  m = _CPANEL_PARENT.match(run.group(0)) if run else None
+  if not m or int(m.group(1)) < 52:
+    return version
+  return version[:run.start()] + m.group(1) + m.group(2) + version[run.end():]

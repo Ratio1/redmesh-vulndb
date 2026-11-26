@@ -242,7 +242,7 @@ def test_diff_reports_distro_fix_counts(built, distro_cache, distro_root, tmp_pa
 def test_real_distro_map_is_consistent():
   dm = tomllib.loads((ROOT / "distro_map.toml").read_text())
   pm = tomllib.loads((ROOT / "product_map.toml").read_text())["products"]
-  assert set(dm["packages"]) - set(pm) == {"php", "dovecot"}  # in edge-node _BACKPORTED_PRODUCTS, not (yet) in the product map: no rows
+  assert set(dm["packages"]) - set(pm) == {"php"}  # in edge-node _BACKPORTED_PRODUCTS, not (yet) in the product map: no rows
   assert tuple(dm["ubuntu"]["releases"]) == fetch.UBUNTU_RELEASES
   find = distro.package_matcher(dm["packages"])
   assert find("openssh") == "openssh" and find("openssh-ssh1") is None and find("postgresql-14") == "postgresql"

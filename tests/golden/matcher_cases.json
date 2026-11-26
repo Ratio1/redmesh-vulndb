@@ -266,6 +266,118 @@
    "constraint": "<1.2.3",
    "expected": false,
    "why": "end anchor: -previews ends in more letters: a release"
+  },
+  {
+   "product": "odoo",
+   "version": "18.0-20261124",
+   "constraint": "<=18.0",
+   "expected": true,
+   "why": "odoo rolling series: the build date is dropped, so it reads as 18.0 (RM-282 R1: the lookup reports version_unknown instead)"
+  },
+  {
+   "product": "october",
+   "version": "1.0.471",
+   "constraint": "<1.0.472",
+   "expected": true,
+   "why": "october v1: the build number is the patch part"
+  },
+  {
+   "product": "roundcube",
+   "version": "1.6.11",
+   "constraint": "<1.6.12",
+   "expected": true,
+   "why": "roundcube: rcversion 10611 read as 1.6.11"
+  },
+  {
+   "product": "jupyter_server",
+   "version": "2.16.0",
+   "constraint": "<2.11.2",
+   "expected": false,
+   "why": "jupyter_server: minor 16 sorts above 11 (numeric, not text)"
+  },
+  {
+   "product": "seaweedfs",
+   "version": "3.97",
+   "constraint": "<3.100",
+   "expected": true,
+   "why": "seaweedfs: two-part version, numeric minor"
+  },
+  {
+   "product": "mailpit",
+   "version": "v1.27.11",
+   "constraint": "<1.27.12",
+   "expected": true,
+   "why": "mailpit: leading v of the banner"
+  },
+  {
+   "product": "streamlit",
+   "version": "1.40.2",
+   "constraint": "<1.37.0",
+   "expected": false,
+   "why": "streamlit: above the bound"
+  },
+  {
+   "product": "cockpit",
+   "version": "330",
+   "constraint": "<331",
+   "expected": true,
+   "why": "cockpit: one-number releases"
+  },
+  {
+   "product": "dovecot",
+   "version": "2.3.21",
+   "constraint": "<2.3.21.1",
+   "expected": true,
+   "why": "dovecot: a four-part release sorts above its three-part base"
+  },
+  {
+   "product": "cpanel",
+   "version": "11.110.0.5",
+   "constraint": "<110.0.97",
+   "expected": true,
+   "why": "cpanel parent form, after norm_cpanel: 110.0.5"
+  },
+  {
+   "product": "cpanel",
+   "version": "110.0.5",
+   "constraint": "<110.0.97",
+   "expected": true,
+   "why": "cpanel: the same release in the three-part form"
+  },
+  {
+   "product": "cpanel",
+   "version": "11.110.0.97",
+   "constraint": "<110.0.97",
+   "expected": false,
+   "why": "cpanel parent form at the fixed build"
+  },
+  {
+   "product": "cpanel",
+   "version": "110.0.97",
+   "constraint": "<110.0.97",
+   "expected": false,
+   "why": "cpanel three-part form at the fixed build"
+  },
+  {
+   "product": "cpanel",
+   "version": "11.110.0.5",
+   "constraint": ">=11.40,<86.0.41",
+   "expected": false,
+   "why": "cpanel negative: raw 11.110 sorts below 86, normalised 110 does not"
+  },
+  {
+   "product": "cpanel",
+   "version": "11.70.0.25",
+   "constraint": "<70.0.20",
+   "expected": false,
+   "why": "cpanel cutoff-too-high case: 11.70.0.25 is 70.0.25, above 70.0.20"
+  },
+  {
+   "product": "cpanel",
+   "version": "11.40.1.3",
+   "constraint": ">=11.40,<86.0.41",
+   "expected": true,
+   "why": "cpanel before 11.52 keeps the parent value and sorts below 52"
   }
  ]
 }

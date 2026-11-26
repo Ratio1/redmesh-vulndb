@@ -19,7 +19,7 @@ def test_schema_and_meta(built, db):
   assert meta["build_id"].startswith("vulndb-") and meta["epss_model_version"].startswith("v")
   assert meta["snapshot_nvd_overrides"] == "7c9258bb6d2ebb371a3b55b20a608f64c0e73753"
   assert [c[1] for c in db.execute("PRAGMA table_info(affected)")] == diff.expected_columns()["affected"]
-  assert db.execute("SELECT count(*) FROM eol").fetchone()[0] == 9
+  assert db.execute("SELECT count(*) FROM eol").fetchone()[0] == 14
   assert built[1]["counts"]["vuln"] == db.execute("SELECT count(*) FROM vuln").fetchone()[0]
 
 

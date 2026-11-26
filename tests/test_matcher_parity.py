@@ -54,7 +54,7 @@ def _probe_versions(constraint):
 
 def test_parity_on_matcher_cases(real):
   for c in json.loads((GOLDEN / "matcher_cases.json").read_text())["cases"]:
-    args = (c["version"], c["constraint"], c["product"])
+    args = (versions.norm_cpanel(c["version"], c["product"]), c["constraint"], c["product"])  # the lookup form, on both sides
     assert versions._matches_constraint(*args) == real._matches_constraint(*args) == c["expected"]
     assert versions._parse_version(c["version"], c["product"]) == real._parse_version(c["version"], c["product"])
 

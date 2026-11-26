@@ -3,6 +3,10 @@
 # Trimmed to the keys a probe passes to check_cves (edge-node 3205d18). Keys no probe passes
 # (struts2, spring_framework, spring_cloud_function, django, laravel_ignition, libvncserver) keep
 # their curated overlay rows only; the generated feeds add nothing for them in v1.
+# The application products (cockpit, cpanel, dovecot, jupyter_server, mailpit, october, odoo, roundcube,
+# seaweedfs, streamlit; RM-282) are prepared on a branch: an entry merges to main only with its RM-166 probe.
+# Names and pairs: RM-282 feed survey of 2026-11-26. Vendor rule: a pair whose vendor is `[unknown]` or `n/a`
+# joins only when its product name is the product itself, not a sibling or another product of that name.
 #
 # nvd:  "vendor:product" as in the CPE name, unescaped (NVD writes joomla\! and erlang\/otp).
 # cna:  case-folded EXACT (vendor, product) pairs of CVE List V5 `affected[]`. A CNA record reaches
@@ -13,8 +17,8 @@
 # overlay_only: no generated rows in v1.
 #
 # Checked against NVD cpe_match hits (report 6, 2026-11-13): the zero-hit names microsoft:iis,
-# opencontainers:runc, redhat:cockpit and streamlit:streamlit are dropped. Their products are not
-# probe keys and stay out until a probe passes them. Cockpit, when added, is cockpit-project:cockpit;
+# opencontainers:runc, redhat:cockpit and streamlit:streamlit are dropped. IIS and runc are not
+# probe keys and stay out until a probe passes them. Cockpit is cockpit-project:cockpit;
 # `cockpit-hq` / `agentejo:cockpit` is Cockpit CMS, a different product. NGINX Plus, MySQL Cluster,
 # Oracle HTTP Server and Tomcat Native are excluded (owner, 2026-11-14).
 
@@ -42,9 +46,29 @@ cna = []
 nvd = ["isc:bind"]
 cna = [["isc", "bind 9"], ["isc", "bind9"], ["isc", "bind"], ["isc", "bind 9 supported preview edition"]]
 
+[products.cockpit]
+# Not redhat:cockpit (no hit), not Cockpit CMS (agentejo:cockpit). No CNA pair: `[unknown]|cockpit` and
+# `n/a|cockpit` have no vendor, the name also fits Cockpit CMS, and their versions are free text.
+nvd = ["cockpit-project:cockpit"]
+cna = []
+
 [products.couchdb]
 nvd = ["apache:couchdb"]
 cna = [["apache software foundation", "apache couchdb"], ["n/a", "apache couchdb"]]
+
+[products.cpanel]
+# Bounds go through versions.norm_cpanel (11.110.0.143 and 110.0.143 are one release); the lookup must
+# apply the same function to the banner. Exact rows 10.8.2_current_118 and 10.9.0_build_10300 do not parse
+# as a release and are dropped by the exact-row rule. Excluded: the plugins (WP Toolkit, LiteSpeed cPanel
+# Plugin, Acronis), rurban|cpanel::json::xs (a Perl module) and cpanel:cgiemail / cpanel:cgiecho (CGI scripts).
+nvd = ["cpanel:cpanel", "cpanel:whm", "cpanel:webhost_manager"]
+cna = [["webpros", "cpanel"], ["cpanel", "cpanel"], ["cpanel, l.l.c.", "cpanel & whm"]]
+
+[products.dovecot]
+# timo_sirainen:dovecot is the old vendor name. Not open-xchange:dovecot (OX Dovecot Pro, own versions).
+# `[unknown]|dovecot` joins under the vendor rule. Exact 1.0beta2 is a pre-release and is dropped.
+nvd = ["dovecot:dovecot", "timo_sirainen:dovecot"]
+cna = [["dovecot", "dovecot"], ["the dovecot project", "dovecot"], ["[unknown]", "dovecot"]]
 
 [products.dropbear]
 nvd = ["dropbear_ssh_project:dropbear_ssh"]
@@ -85,12 +109,23 @@ cna = [["the eclipse foundation", "eclipse jetty"], ["eclipse foundation", "ecli
 nvd = ["joomla:joomla!"]
 cna = [["joomla! project", "joomla! cms"], ["joomla!", "joomla!"], ["n/a", "joomla"]]
 
+[products.jupyter_server]
+# Not jupyter:notebook, jupyterlab, jupyterhub, nbconvert or jupyter_core: other products of the project.
+nvd = ["jupyter:jupyter_server"]
+cna = [["jupyter-server", "jupyter_server"], ["jupyter", "jupyter_server"]]
+
 [products.libssh]
 nvd = ["libssh:libssh"]
 cna = [["n/a", "libssh"], ["libssh", "libssh"], ["[unknown]", "libssh"]]
 
+[products.mailpit]
+nvd = ["axllent:mailpit"]
+cna = [["axllent", "mailpit"]]
+
 [products.mariadb]
 nvd = ["mariadb:mariadb"]
+# Not mariadb|server: the one CVE it would add (CVE-2026-107819, >=3.4.1,<3.4.10) has Connector/C version
+# numbers, not server ones; its other CVEs already have NVD rows (RM-282, 2026-11-26).
 cna = [["mariadb", "mariadb"], ["mariadb foundation", "mariadb server"], ["n/a", "mariadb"]]
 
 [products.memcached]
@@ -110,6 +145,19 @@ cna = [["oracle corporation", "mysql server"], ["oracle", "mysql server"]]
 # f5:nginx_plus (R-numbered) is excluded; norm_ver also drops R-numbers.
 nvd = ["f5:nginx", "nginx:nginx", "f5:nginx_open_source"]
 cna = [["f5", "nginx open source"], ["f5", "nginx"], ["nginx", "nginx"]]
+
+[products.october]
+# Not octobercms:debugbar (a plugin). Not octobercms|system, the pair of the `system` module package, kept
+# out by the RM-282 survey. The n/a pairs join under the vendor rule; october|cms is October CMS itself.
+nvd = ["octobercms:october"]
+cna = [["octobercms", "october"], ["october cms", "october"], ["n/a", "october cms"], ["n/a", "octobercms"], ["october", "cms"]]
+
+[products.odoo]
+# A rolling series (18.0-20261124): the lookup reports version_unknown for it (RM-282 ruling R1), so no
+# banner is matched against these rows. Excluded: odoo:biometric_attendance
+# (an app) and the Odoo-named WordPress and MCP add-ons of other vendors.
+nvd = ["odoo:odoo"]
+cna = [["odoo", "odoo community"], ["odoo", "odoo enterprise"], ["odoo", "odoo"], ["odoo", "odoo_community"], ["odoo", "odoo_enterprise"]]
 
 [products.opensmtpd]
 nvd = ["openbsd:opensmtpd", "opensmtpd:opensmtpd"]
@@ -146,9 +194,23 @@ cna = [["proftpd", "proftpd"], ["proftpd project", "proftpd"], ["proftpd project
 nvd = ["redis:redis", "redislabs:redis"]
 cna = [["redis", "redis"], ["redis labs", "redis"], ["n/a", "redis"], ["[unknown]", "redis"], ["unspecified", "redis"]]
 
+[products.roundcube]
+nvd = ["roundcube:webmail", "roundcube:roundcube_webmail", "roundcube:roundcube"]
+cna = [["roundcube", "webmail"], ["roundcube", "roundcube_webmail"], ["roundcube", "roundcube"], ["roundcube", "roundcubemail"]]
+
 [products.samba]
 nvd = ["samba:samba"]
 cna = [["n/a", "samba"], ["samba", "samba"], ["[unknown]", "samba"], ["the samba team", "samba"], ["the samba project", "samba"]]
+
+[products.seaweedfs]
+nvd = ["seaweedfs:seaweedfs"]
+cna = [["seaweedfs", "seaweedfs"]]
+
+[products.streamlit]
+# streamlit:streamlit has no NVD hit. `n/a|streamlit` joins under the vendor rule. Not
+# opengeos:streamlit-geospatial (an app built on Streamlit).
+nvd = ["snowflake:streamlit"]
+cna = [["streamlit", "streamlit"], ["n/a", "streamlit"]]
 
 [products.tightvnc]
 nvd = ["tightvnc:tightvnc"]
