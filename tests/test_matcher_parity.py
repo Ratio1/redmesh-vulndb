@@ -15,7 +15,8 @@ pytestmark = pytest.mark.skipif(not EDGE, reason="EDGE_NODE_PATH not set")
 GOLDEN = Path(__file__).parent / "golden"
 
 
-NAMES = {"_matches_constraint", "_parse_version", "_compare_versions", "_check_single", "_PRE_RANK", "_LETTER_RELEASE_PRODUCTS"}
+NAMES = {"_matches_constraint", "_parse_version", "_compare_versions", "_check_single", "_PRE_RANK", "_LETTER_RELEASE_PRODUCTS",
+         "norm_cpanel", "_CPANEL_PARENT"}
 
 
 @pytest.fixture(scope="module")
@@ -55,6 +56,7 @@ def _probe_versions(constraint):
 def test_parity_on_matcher_cases(real):
   for c in json.loads((GOLDEN / "matcher_cases.json").read_text())["cases"]:
     args = (versions.norm_cpanel(c["version"], c["product"]), c["constraint"], c["product"])  # the lookup form, on both sides
+    assert versions.norm_cpanel(c["version"], c["product"]) == real.norm_cpanel(c["version"], c["product"])
     assert versions._matches_constraint(*args) == real._matches_constraint(*args) == c["expected"]
     assert versions._parse_version(c["version"], c["product"]) == real._parse_version(c["version"], c["product"])
 

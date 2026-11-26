@@ -151,7 +151,7 @@ def norm_cpanel(version: str, product: str = "") -> str:
   fetched 2026-11-26), so ``11.110.0.143`` and ``110.0.143`` are one release. ``11.N`` with N >= 52 drops the
   parent; older ``11.N`` stays, and sorts below every major from 52 on. Like ``_parse_version`` it reads the first
   number run of the string, so a banner such as ``cPanel 11.110.0.5`` is normalised too. Other products pass unchanged.
-  Builder code, not in edge-node yet: the cPanel lookup there needs the same function (RM-282).
+  edge-node cve_db.py holds a verbatim copy (RM-282 Phase 2); tests/test_matcher_parity.py compares the two.
   """
   if product != "cpanel" or not isinstance(version, str):
     return version

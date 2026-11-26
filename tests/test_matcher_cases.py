@@ -9,7 +9,7 @@ GOLDEN = Path(__file__).parent / "golden"
 def test_matcher_cases_from_edge_node():
   """38 cases come from edge-node 6bd9d71; the 16 RM-282 cases (7 cPanel) are builder-authored.
 
-  The cPanel cases pass only through `norm_cpanel`, which edge-node does not have yet (RM-282 Phase 2).
+  The cPanel cases pass only through `norm_cpanel`; edge-node has a verbatim copy since RM-282 Phase 2.
   """
   data = json.loads((GOLDEN / "matcher_cases.json").read_text())
   assert data["source_commit"] == "6bd9d71" and MATCHER_REV == "edge-node@6bd9d71"
