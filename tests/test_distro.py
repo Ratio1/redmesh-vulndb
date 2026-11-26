@@ -150,7 +150,7 @@ def test_build_records_sources_and_schema(distro_cache, distro_root, tmp_path):
   rec = build.build(distro_cache, out, root=distro_root, log=lambda *_: None)
   db = sqlite3.connect(out)
   meta = dict(db.execute("SELECT k, v FROM meta"))
-  assert meta["schema"] == "1.0.1" and meta["snapshot_oval"] and meta["snapshot_debian"]
+  assert meta["schema"] == "1.0.2" and meta["snapshot_oval"] and meta["snapshot_debian"]
   assert {"oval/com.ubuntu.jammy.cve.oval.xml.bz2", "debian/security-tracker.json"} <= set(rec["inputs"])
   assert rec["counts"]["distro_fix"] == db.execute("SELECT count(*) FROM distro_fix").fetchone()[0] > 0
   assert [c[1] for c in db.execute("PRAGMA table_info(distro_fix)")] == [

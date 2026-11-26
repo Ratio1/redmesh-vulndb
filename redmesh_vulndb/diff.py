@@ -10,7 +10,7 @@ import tomllib
 from collections import Counter
 from pathlib import Path
 
-from .build import DDL, MODEL, band
+from .build import DDL, MODEL, band, load_exposure
 from .versions import _matches_constraint, _parse_version, norm_cpanel
 
 def expected_columns():
@@ -155,6 +155,16 @@ def gate_t1(db, golden):
                                 "must_not_fired": must_not}}
 
 
+def gate_exposure(db, root):
+  """exposure.toml passes its row gate, and the table holds exactly its rows."""
+  want, problems = load_exposure(root)
+  got = {r[0]: r for r in db.execute("SELECT id, product, title, severity, cwe, remediation FROM exposure")}
+  wanted = {r[0]: r for r in want}
+  differ = sorted(i for i in got.keys() | wanted.keys() if got.get(i) != wanted.get(i))
+  problems += [f"table differs from exposure.toml: {', '.join(differ)}"] if differ else []
+  return {"ok": not problems, "detail": problems}
+
+
 def gate_t2(db):
   """The first-fixed version of every `<X` bound must not fire its own row."""
   bad = []
@@ -258,6 +268,7 @@ def run_gates(db_path, root, golden=None, baseline=None, limits=None, excused=()
     out["t2_first_fixed"] = gate_t2(db)
     out["t3_above_max"] = gate_t3(db, {(p, c): r for (p, c), r in allow.items() if r.startswith("open-ended")})
     out["t4_matcher"] = gate_t4(golden)
+    out["exposure"] = gate_exposure(db, root)
     if distro_map:  # configured releases must have rows even when the cache lacks the sources
       rels = {d: list(distro_map[d]["releases"]) for d in ("ubuntu", "debian")}
       facts = [g for g in distro_map.get("golden", []) if not g.get("elts")]

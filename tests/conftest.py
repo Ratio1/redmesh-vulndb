@@ -15,7 +15,7 @@ FIXTURE_CACHE = ROOT / "tests/fixtures/cache"
 def _plain_root():
   """The data files without distro_map.toml: the fixture cache has no distro sources, and the distro_fix gate needs them."""
   plain = Path(tempfile.mkdtemp(prefix="vulndb-plain-root-"))
-  for name in ("product_map.toml", "eol.toml"):
+  for name in ("product_map.toml", "eol.toml", "exposure.toml"):
     shutil.copy(ROOT / name, plain / name)
   for d in ("overlay", "allowlist", "tests/golden"):
     shutil.copytree(ROOT / d, plain / d)
@@ -51,7 +51,7 @@ def db(built):
 @pytest.fixture
 def root_copy(tmp_path):
   """A writable copy of the data files, for tests that change the overlay."""
-  for name in ("product_map.toml", "eol.toml", "distro_map.toml"):
+  for name in ("product_map.toml", "eol.toml", "exposure.toml", "distro_map.toml"):
     shutil.copy(ROOT / name, tmp_path / name)
   (tmp_path / "overlay").mkdir()
   shutil.copy(ROOT / "overlay/curated.json", tmp_path / "overlay/curated.json")
