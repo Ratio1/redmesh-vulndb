@@ -121,10 +121,12 @@ def _feed_with(monkeypatch, entries):
   monkeypatch.setattr(cvelist, "ingest", ingest)
 
 
-def test_duplicate_feed_entry_counts_once(tmp_path, monkeypatch):
+def test_duplicate_feed_entry_counts_once(tmp_path, monkeypatch, built):
   _feed_with(monkeypatch, [("4.0", BASE, 1.0, "cna"), ("4.0", BASE, 2.0, "cna")])
   record = build.build(FIXTURE_CACHE, tmp_path / "v.sqlite", root=PLAIN_ROOT, log=lambda *_: None)
-  assert record["stats"]["cvss_v4_recomputed"] == 1 and record["stats"]["cvss_v4_mismatch"] == 1
+  base = built[1]["stats"]  # the fixture's own v4 rows
+  assert record["stats"]["cvss_v4_recomputed"] == base.get("cvss_v4_recomputed", 0) + 1
+  assert record["stats"]["cvss_v4_mismatch"] == base.get("cvss_v4_mismatch", 0) + 1
 
 
 def test_nvd_sourced_v4_row_is_recomputed(tmp_path, monkeypatch):

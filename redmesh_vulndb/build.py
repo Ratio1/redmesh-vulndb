@@ -15,6 +15,7 @@ import sqlite3
 import tomllib
 from collections import Counter
 from pathlib import Path
+from urllib.parse import urlparse
 
 from . import __version__, cvelist, distro, fetch, nvd
 from .cvss4 import V4VectorError, score_v4
@@ -22,7 +23,7 @@ from .versions import MATCHER_REV, _compare_versions, _parse_version, validate_c
 
 _PKG = Path(__file__).resolve().parents[1]
 ROOT = _PKG if (_PKG / "product_map.toml").exists() else Path.cwd()  # data files: next to the package, else the working directory
-MODEL, REVISION, ADDITION = 1, 0, 1  # 1.0.1: distro_fix table added
+MODEL, REVISION, ADDITION = 1, 0, 2  # 1.0.1: distro_fix table added; 1.0.2: exposure table added
 SCHEMA_VERSION = f"{MODEL}.{REVISION}.{ADDITION}"
 PAGE_SIZE = 4096
 DDL = """
@@ -44,6 +45,8 @@ CREATE TABLE distro_fix(distro TEXT NOT NULL CHECK(distro IN ('ubuntu','debian')
   product TEXT NOT NULL, package TEXT NOT NULL, cve_id TEXT NOT NULL,
   status TEXT NOT NULL CHECK(status IN ('fixed','not_affected','open')), fixed_version TEXT, source TEXT NOT NULL,
   PRIMARY KEY(distro, release, package, cve_id)) WITHOUT ROWID;
+CREATE TABLE exposure(id TEXT PRIMARY KEY, product TEXT NOT NULL, title TEXT NOT NULL,
+  severity TEXT NOT NULL CHECK(severity IN ('CRITICAL','HIGH','MEDIUM','LOW','INFO')), cwe TEXT, remediation TEXT NOT NULL) WITHOUT ROWID;
 """
 # Display CVSS, first match wins: v3.x keeps the label (v4 display is RM-170), so CNA v3, then NVD v3, then CISA ADP v3,
 # then v4 (CNA, NVD, ADP), then v2.
@@ -54,6 +57,8 @@ DISPLAY_ORDER = [("3.1", "cna"), ("3.0", "cna"), ("3.1", "nvd"), ("3.0", "nvd"),
 CWE = re.compile(r"CWE-\d+")
 VECTOR = re.compile(r"[A-Za-z]{1,3}:[A-Za-z]{1,6}(/[A-Za-z]{1,3}:[A-Za-z]{1,6})*")  # v4 U:Clear|Green|Amber|Red
 DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+EXPOSURE_KEYS = {"product", "title", "severity", "severity_reason", "cwe", "remediation", "refs", "reporter"}
+EXPOSURE_SLUG = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 
 
 _NON_UNIX_PLATFORM = re.compile(r"\b(?:on|for)\s+(?:unpatched\s+)?(?:Microsoft\s+)?(?:Windows|Win32|WinNT|OS/?2|NetWare|Cygwin)\b", re.I)
@@ -117,8 +122,59 @@ def sha256_bytes(b):
   return hashlib.sha256(b).hexdigest()
 
 
+def _https_url(u):
+  try:
+    return isinstance(u, str) and urlparse(u).scheme == "https" and bool(urlparse(u).netloc)
+  except ValueError:  # urlparse raises on a malformed host such as "https://[x"
+    return False
+
+
+def exposure_problems(rows, products):
+  """Gate of exposure.toml rows ({id: row}): one message per broken rule. `products` are the known product keys.
+  Unknown keys are refused, so a row cannot carry a request, a path or a payload."""
+  problems = []
+  text = lambda v: isinstance(v, str) and v.strip() != ""  # noqa: E731
+  for eid, r in rows.items():
+    bad = lambda what: problems.append(f"{eid}: {what}")  # noqa: E731
+    if not isinstance(r, dict):
+      bad("not a table")
+      continue
+    if set(r) - EXPOSURE_KEYS:
+      bad(f"unknown key {sorted(set(r) - EXPOSURE_KEYS)}")
+    p = r.get("product")
+    if not isinstance(p, str) or (p != "any" and p not in products):
+      bad(f"product {p!r} is not a product key or 'any'")
+    elif not (eid.startswith(f"EXP-{p}-") and EXPOSURE_SLUG.fullmatch(eid[len(f"EXP-{p}-"):])):
+      bad(f"id prefix: want EXP-{p}-<slug>")
+    if not text(r.get("title")) or "{" in r["title"] or not any(c.isalnum() for c in r["title"]):
+      bad("title: fixed text with a letter or digit and no '{'")
+    if r.get("severity") not in ("CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO"):
+      bad(f"severity {r.get('severity')!r}")
+    for k in ("severity_reason", "remediation", "reporter"):
+      if not text(r.get(k)):
+        bad(f"{k} missing")
+    if "cwe" in r and not (isinstance(r["cwe"], str) and CWE.fullmatch(r["cwe"])):
+      bad(f"cwe {r['cwe']!r}: want CWE-<n>")
+    refs = r.get("refs")
+    if not (isinstance(refs, list) and refs and all(map(_https_url, refs))):
+      bad("refs: a non-empty list of https URLs")
+  return problems
+
+
+def load_exposure(root):
+  """exposure.toml as table rows (id, product, title, severity, cwe, remediation) and the gate problems. A product key
+  is a product_map.toml key or a product of the curated overlay (an overlay-only key such as laravel_ignition)."""
+  root = Path(root)
+  rows = tomllib.loads((root / "exposure.toml").read_text())
+  products = set(tomllib.loads((root / "product_map.toml").read_text())["products"])
+  products |= {r["product"] for r in json.loads((root / "overlay/curated.json").read_text())["rows"]}
+  table = sorted((eid, r.get("product"), r.get("title"), r.get("severity"), r.get("cwe"), r.get("remediation")) for eid, r in rows.items()
+                 if isinstance(r, dict))
+  return table, exposure_problems(rows, products)
+
+
 def load_config(root):
-  """Product map, overlay and eol table from the repository data files."""
+  """Product map, overlay, eol table and exposure rows from the repository data files."""
   root = Path(root)
   pmap = tomllib.loads((root / "product_map.toml").read_text())
   pm = pmap["products"]
@@ -132,12 +188,15 @@ def load_config(root):
       aliases[(vendor.lower(), product.lower())] = prod
   overlay = json.loads((root / "overlay/curated.json").read_text())
   eol = {k: v["oldest_supported"] for k, v in tomllib.loads((root / "eol.toml").read_text()).items()}
+  exposure, problems = load_exposure(root)
+  if problems:
+    raise ValueError("exposure.toml: " + "; ".join(problems))
   dm_path = root / "distro_map.toml"
   dm = tomllib.loads(dm_path.read_text()) if dm_path.exists() else None  # optional: without it no distro_fix rows
-  files = {n: sha256_bytes((root / n).read_bytes()) for n in ("product_map.toml", "overlay/curated.json", "eol.toml", *(["distro_map.toml"] if dm else []))}
+  files = {n: sha256_bytes((root / n).read_bytes()) for n in ("product_map.toml", "overlay/curated.json", "eol.toml", "exposure.toml", *(["distro_map.toml"] if dm else []))}
   rules = {"component_products": frozenset(pmap.get("rules", {}).get("component_products", []))}
   supersede = {tuple(p) for p in pmap.get("supersede", {}).get("pairs", [])}
-  return {"products": pm, "rules": rules, "supersede": supersede, "vp2prod": vp2prod, "aliases": aliases, "overlay": overlay, "eol": eol, "files": files, "distro": dm}
+  return {"products": pm, "rules": rules, "supersede": supersede, "vp2prod": vp2prod, "aliases": aliases, "overlay": overlay, "eol": eol, "exposure": exposure, "files": files, "distro": dm}
 
 
 def load_kev(path):
@@ -340,6 +399,7 @@ def assemble(cfg, cache, stats, baseline_cves=frozenset()):
     "affected": [(p, cons, cve, *row) for (p, cve, cons), row in affected.items()],
     "cvss": sorted(cvss, key=lambda r: (r[0], r[1], r[4], r[2])),
     "eol": sorted(cfg["eol"].items()),
+    "exposure": cfg["exposure"],
   }
   check_v4_gate(stats)
   stats["pairs"] = len({(r[0], r[2]) for r in tables["affected"]})
@@ -394,7 +454,7 @@ def write_db(path, tables):
 
 def _pk(table):
   return {"vuln": lambda r: r[0], "affected": lambda r: (r[0], r[2], r[1]), "cvss": lambda r: (r[0], r[1], r[4], r[2]),
-          "meta": lambda r: r[0], "eol": lambda r: r[0], "distro_fix": lambda r: (r[0], r[1], r[3], r[4])}[table]
+          "meta": lambda r: r[0], "eol": lambda r: r[0], "exposure": lambda r: r[0], "distro_fix": lambda r: (r[0], r[1], r[3], r[4])}[table]
 
 
 def content_hash(path):

@@ -9,7 +9,7 @@ import re
 import zipfile
 from collections import Counter
 
-from .versions import _LETTER_RELEASE_PRODUCTS
+from .versions import _LETTER_RELEASE_PRODUCTS, norm_cpanel
 
 CISA_ADP = "134c704f-9b21-4f2e-91b3-4a467353bcc0"
 PRE = re.compile(r"^(alpha|beta|rc|pre|milestone|m|a|b|dev|preview|snapshot)\d*$", re.I)
@@ -98,7 +98,7 @@ def norm_ver(product, v):
     v = re.sub(r"p\d+$", "", v)  # the probe feeds 8.9, not 8.9p1
   if not re.match(r"^\d", v) or "," in v or " " in v:
     return None
-  return v
+  return norm_cpanel(v, product)
 
 
 def row_constraint(prod, version, upd, vsi, vse, vei, vee, stats):

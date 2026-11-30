@@ -16,6 +16,10 @@ def test_norm_ver():
   assert nvd.norm_ver("tomcat", "9.0.35-3.39.1") is None  # package revision
   assert nvd.norm_ver("apache", "*") is None and nvd.norm_ver("apache", "2.4 beta") is None
   assert nvd.norm_ver("bind", "9.18.24-S1") == "9.18.24-S1"
+  # cPanel: the parent value `11.` is dropped from 11.52 on, so both forms of one release give one bound
+  assert nvd.norm_ver("cpanel", "11.110.0.143") == nvd.norm_ver("cpanel", "110.0.143") == "110.0.143"
+  assert nvd.norm_ver("cpanel", "11.40") == "11.40" and nvd.norm_ver("cpanel", "11.52.0.1") == "52.0.1"
+  assert nvd.norm_ver("apache", "11.110.0.1") == "11.110.0.1"  # other products unchanged
 
 
 def test_row_constraint_rules():

@@ -5,8 +5,8 @@
 #   (checked 2026-11-17: only sid, forky, trixie, bookworm).
 # [packages]: probe product key -> full-match regexes of SOURCE package names, the same for both distros. A product with no
 #   matching package in a release has no rows there. The products are edge-node's `_BACKPORTED_PRODUCTS`; couchdb and mongodb
-#   are listed for completeness (neither distro ships couchdb; Ubuntu ships `mongodb` up to focal). php and dovecot are
-#   not in product_map.toml yet, so they get rows only once they are.
+#   are listed for completeness (neither distro ships couchdb; Ubuntu ships `mongodb` up to focal). php is not in
+#   product_map.toml yet, so it gets rows only once it is; dovecot has rows since RM-282 mapped it.
 # [[golden]]: facts the build must reproduce, else the `distro_fix` gate fails. They are real data (2026-11-17): a changed
 #   fact means the source or the parser changed meaning, and a person must look. `fixed_version` is optional.
 

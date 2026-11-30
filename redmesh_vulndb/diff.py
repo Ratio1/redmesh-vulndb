@@ -1,7 +1,7 @@
 """Build diff, lost-CVE check against an allow-list, and the offline gates T1-T4.
 
-Gates run on a built database. T1 vulhub recall, T2 first-fixed bounds do not fire, T3 a version above
-the maximum bound gives 0 findings, T4 the matcher cases. The reader-latency gate belongs to RM-169 Phase 2.
+Gates run on a built database. T1 vulhub recall and the product expectations, T2 first-fixed bounds do not
+fire, T3 a version above the maximum bound gives 0 findings, T4 the matcher cases. The reader-latency gate belongs to RM-169 Phase 2.
 """
 import json
 import re
@@ -10,8 +10,8 @@ import tomllib
 from collections import Counter
 from pathlib import Path
 
-from .build import DDL, MODEL, band
-from .versions import _matches_constraint, _parse_version
+from .build import DDL, MODEL, band, load_exposure
+from .versions import _matches_constraint, _parse_version, norm_cpanel
 
 def expected_columns():
   """{table: [columns]} from the one schema definition, build.DDL."""
@@ -103,6 +103,7 @@ def overlay_pairs(root):
 
 
 def _fires(db, product, version, cve):
+  version = norm_cpanel(version, product)  # the lookup form of the banner, the form the rows are built in
   return any(_matches_constraint(version, c, product) for (c,) in db.execute(
     'SELECT "constraint" FROM affected WHERE product=? AND cve_id=?', (product, cve)))
 
@@ -128,7 +129,9 @@ def gate_schema(db):
 
 
 def gate_t1(db, golden):
-  """Vulhub recall from the vendored EXPECT list, and the 9 prototype regressions fixed through the overlay."""
+  """Vulhub recall from the vendored EXPECT list, the 9 prototype regressions fixed through the overlay, and the
+  product expectations (`product_expect.json`): its `fires` rows count against its baseline, and no `fires: false`
+  row (a fixed version) may fire."""
   expect = json.loads((Path(golden) / "vulhub_expect.json").read_text())
   dead = set(expect["dead_keys"])
   rows = [r for r in expect["rows"] if not r["node_only"]]
@@ -139,11 +142,27 @@ def gate_t1(db, golden):
   fixed = {r["cve_id"] + "@" + r["product"]: _fires(db, r["product"], r["version"], r["cve_id"]) and
            db.execute("SELECT 1 FROM affected WHERE product=? AND cve_id=? AND source='curated'",
                       (r["product"], r["cve_id"])).fetchone() is not None for r in regress}
-  misses = [list(k) for k, v in hits.items() if not v]
-  ok = n_all >= expect["baseline_all"] and n_live >= expect["baseline_live"] and all(fixed.values())
+  prod = json.loads((Path(golden) / "product_expect.json").read_text())
+  fires = {(r["product"], r["version"], r["cve_id"]): _fires(db, r["product"], r["version"], r["cve_id"]) for r in prod["rows"] if r["fires"]}
+  must_not = [[r["product"], r["version"], r["cve_id"]] for r in prod["rows"] if not r["fires"] and _fires(db, r["product"], r["version"], r["cve_id"])]
+  misses = [list(k) for k, v in (hits | fires).items() if not v]
+  ok = (n_all >= expect["baseline_all"] and n_live >= expect["baseline_live"] and all(fixed.values())
+        and sum(fires.values()) >= prod["baseline"] and not must_not)
   return {"ok": ok, "detail": {"all": f"{n_all}/{len(hits)}", "live": f"{n_live}/{sum(k[0] not in dead for k in hits)}",
                                 "baseline": [expect["baseline_all"], expect["baseline_live"]], "misses": misses,
-                                "regressions_fixed": f"{sum(fixed.values())}/{len(fixed)}"}}
+                                "regressions_fixed": f"{sum(fixed.values())}/{len(fixed)}",
+                                "products": f"{sum(fires.values())}/{len(fires)}", "products_baseline": prod["baseline"],
+                                "must_not_fired": must_not}}
+
+
+def gate_exposure(db, root):
+  """exposure.toml passes its row gate, and the table holds exactly its rows."""
+  want, problems = load_exposure(root)
+  got = {r[0]: r for r in db.execute("SELECT id, product, title, severity, cwe, remediation FROM exposure")}
+  wanted = {r[0]: r for r in want}
+  differ = sorted(i for i in got.keys() | wanted.keys() if got.get(i) != wanted.get(i))
+  problems += [f"table differs from exposure.toml: {', '.join(differ)}"] if differ else []
+  return {"ok": not problems, "detail": problems}
 
 
 def gate_t2(db):
@@ -195,7 +214,7 @@ def gate_distro(db, golden_facts, releases):
 
 def gate_t4(golden):
   cases = json.loads((Path(golden) / "matcher_cases.json").read_text())["cases"]
-  bad = [c for c in cases if _matches_constraint(c["version"], c["constraint"], c["product"]) != c["expected"]]
+  bad = [c for c in cases if _matches_constraint(norm_cpanel(c["version"], c["product"]), c["constraint"], c["product"]) != c["expected"]]
   return {"ok": not bad, "detail": {"cases": len(cases), "failed": bad}}
 
 
@@ -249,6 +268,7 @@ def run_gates(db_path, root, golden=None, baseline=None, limits=None, excused=()
     out["t2_first_fixed"] = gate_t2(db)
     out["t3_above_max"] = gate_t3(db, {(p, c): r for (p, c), r in allow.items() if r.startswith("open-ended")})
     out["t4_matcher"] = gate_t4(golden)
+    out["exposure"] = gate_exposure(db, root)
     if distro_map:  # configured releases must have rows even when the cache lacks the sources
       rels = {d: list(distro_map[d]["releases"]) for d in ("ubuntu", "debian")}
       facts = [g for g in distro_map.get("golden", []) if not g.get("elts")]

@@ -41,10 +41,13 @@ the checkout of the package, else the working directory.
   `scripts/export_overlay.py` was the one-off export.
 - `distro_map.toml`: the `distro_fix` table (schema 1.0.1): releases, product to source-package patterns, and golden facts.
 - `eol.toml`: oldest supported branch per product (hand-kept, reviewed by pull request).
+- `exposure.toml`: the `exposure` table (schema 1.0.2, RM-283): finding definitions that are not CVEs (id, product, title, severity,
+  CWE, remediation; the severity reason, references and reporter id stay in the file for the gate). A row holds no request, path or payload.
 - `allowlist/lost.tsv`: CVEs allowed to disappear between builds, each with a reason.
 - `allowlist/delta.tsv`: products exempt from the per-product row-delta gate for a run with a known large change (`product<TAB>reason`).
-- `tests/golden/`: matcher cases, vulhub recall table, the 9 prototype regressions. `tests/fixtures/cache/`: the fixture
-  feeds (about 230 KB, made by `scripts/make_fixtures.py`).
+- `tests/golden/`: matcher cases, vulhub recall table, the 9 prototype regressions, the product expectations (`product_expect.json`:
+  per product key one affected version that must fire and one fixed version that must not). `tests/fixtures/cache/`: the fixture
+  feeds (about 300 KB, made by `scripts/make_fixtures.py`).
 - The schema is in `docs/resources/redmesh/contracts/vulndb.md` of the RedMesh hub (section Schema).
 
 ## Rules in short
@@ -64,8 +67,10 @@ the checkout of the package, else the working directory.
   another band), `cvss_v4_invalid`; the build fails when invalid rows exceed 5 and 1% of v4 rows. The score is that of the vector as given
   (base, or BT/BE/BTE if the vector carries threat or environmental metrics); the build adds no Threat metric (RM-268 D59). Tests: the
   FIRST macro-vector table exact, plus a regression check against the library's reference vectors (not FIRST-generated).
-- Gates (all offline): `PRAGMA integrity_check`, schema check, T1 vulhub recall and the 9 prototype regressions, T2 no row fires
-  at its first-fixed bound, T3 a version above the maximum bound gives 0 findings, T4 the matcher cases, lost-CVE diff.
+- Gates (all offline): `PRAGMA integrity_check`, schema check, T1 vulhub recall, the 9 prototype regressions and the product expectations, T2 no row fires
+  at its first-fixed bound, T3 a version above the maximum bound gives 0 findings, T4 the matcher cases, the exposure gate (every row has a fixed title, a severity in the enum with a reason, a
+  `CWE-<n>` or none, a remediation, an https reference and a reporter id; ids are unique and `EXP-<product>-<slug>`; the product is a
+  `product_map.toml` key, an overlay product or `any`; no other key; the table equals the file), lost-CVE diff.
 
 ## Distro fixes (`distro_fix`, schema 1.0.1)
 
